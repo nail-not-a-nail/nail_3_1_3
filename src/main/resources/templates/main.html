@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${viewMode == 'admin' ? 'Admin panel' : (viewMode == 'user' ? 'User page' : 'Login page')}">Application</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {min-height: 100vh;background-color: #f8f9fa;}
+        .app-navbar {min-height: 50px;}
+        .app-sidebar {width: 250px; min-height: calc(100vh - 50px);}
+        .app-content {min-width: 0;}
+        .login-box {width: 330px; max-width: calc(100% - 2rem); margin: 9rem auto 0;}
+        .admin-form {width: 330px; max-width: 100%;}
+        .modal-form {width: 300px; max-width: 100%; margin: 0 auto;}
+        @media (max-width: 767.98px) {.app-sidebar {width: 150px;}
+            .login-box {margin-top: 4rem;}}
+    </style>
+</head>
+<body>
+
+<section th:if="${viewMode == 'login'}" class="login-box">
+    <h1 class="h3 mb-3 fw-semibold">Please sign in</h1>
+
+    <div th:if="${param.error}" class="alert alert-danger py-2" role="alert">
+        Invalid username or password.
+    </div>
+    <div th:if="${param.logout}" class="alert alert-success py-2" role="alert">
+        You have been logged out.
+    </div>
+
+    <form th:action="@{/login}" method="post">
+        <input type="text"
+               class="form-control rounded-bottom-0"
+               id="username"
+               name="username"
+               placeholder="Email address"
+               aria-label="Email address"
+               autocomplete="username"
+               required
+               autofocus>
+        <input type="password"
+               class="form-control rounded-top-0 border-top-0"
+               id="password"
+               name="password"
+               placeholder="Password"
+               aria-label="Password"
+               autocomplete="current-password"
+               required>
+        <button class="btn btn-primary w-100 btn-lg mt-2" type="submit">Sign in</button>
+    </form>
+</section>
+
+<div th:if="${viewMode != 'login'}">
+    <nav class="navbar navbar-dark bg-dark app-navbar px-3 py-0">
+        <div class="navbar-text text-white fs-5">
+            <strong th:text="${currentUser.username}">username</strong>
+            <span> with roles: </span>
+            <span th:each="role, iter : ${currentUser.roles}">
+                <span th:text="${#strings.replace(role.name, 'ROLE_', '')}">USER</span><span th:if="${!iter.last}"> </span>
+            </span>
+        </div>
+
+        <form class="m-0" th:action="@{/logout}" method="post">
+            <button class="btn btn-link link-secondary text-decoration-none px-0" type="submit">Logout</button>
+        </form>
+    </nav>
+
+    <div class="d-flex">
+        <aside class="app-sidebar bg-white flex-shrink-0 pt-3">
+            <nav class="nav nav-pills flex-column">
+                <a th:if="${isAdmin}"
+                   th:href="@{/admin}"
+                   class="nav-link rounded-0"
+                   th:classappend="${viewMode == 'admin'} ? ' active' : ''">
+                    Admin
+                </a>
+                <a th:href="@{/user}"
+                   class="nav-link rounded-0"
+                   th:classappend="${viewMode == 'user'} ? ' active' : ''">
+                    User
+                </a>
+            </nav>
+        </aside>
+
+        <main class="app-content flex-grow-1 p-4">
+            <!-- USER PAGE -->
+            <section th:if="${viewMode == 'user'}">
+                <h1 class="display-6 fw-normal mb-3">User information-page</h1>
+
+                <div class="card">
+                    <div class="card-header bg-white fs-5 py-3">About user</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Surname</th>
+                                    <th scope="col">Role</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr>
+                                    <td th:text="${currentUser.id}">1</td>
+                                    <td th:text="${currentUser.name}">name</td>
+                                    <td th:text="${currentUser.surname}">surname</td>
+                                    <td>
+                                        <span th:each="role, iter : ${currentUser.roles}">
+                                            <span th:text="${#strings.replace(role.name, 'ROLE_', '')}">USER</span><span th:if="${!iter.last}"> </span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section th:if="${viewMode == 'admin'}">
+                <h1 class="display-6 fw-normal mb-3">Admin panel</h1>
+
+                <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active"
+                                id="users-table-tab"
+                                data-bs-toggle="tab"
+                                data-bs-target="#users-table-pane"
+                                type="button"
+                                role="tab"
+                                aria-controls="users-table-pane"
+                                aria-selected="true">
+                            Users table
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link"
+                                id="new-user-tab"
+                                data-bs-toggle="tab"
+                                data-bs-target="#new-user-pane"
+                                type="button"
+                                role="tab"
+                                aria-controls="new-user-pane"
+                                aria-selected="false">
+                            New user
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content border border-top-0 rounded-bottom bg-white" id="adminTabsContent">
+
+                    <div class="tab-pane fade show active"
+                         id="users-table-pane"
+                         role="tabpanel"
+                         aria-labelledby="users-table-tab"
+                         tabindex="0">
+                        <div class="card border-0 rounded-0">
+                            <div class="card-header bg-white fs-5 py-3">All users</div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped align-middle mb-0">
+                                        <thead>
+                                        <tr>
+                                            <th scope="col">ID</th>
+                                            <th scope="col">Name</th>
+                                            <th scope="col">Surname</th>
+                                            <th scope="col">Role</th>
+                                            <th scope="col">Edit</th>
+                                            <th scope="col">Delete</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr th:each="user : ${users}">
+                                            <td th:text="${user.id}">1</td>
+                                            <td th:text="${user.name}">name</td>
+                                            <td th:text="${user.surname}">surname</td>
+                                            <td>
+                                                <span th:each="role, iter : ${user.roles}">
+                                                    <span th:text="${#strings.replace(role.name, 'ROLE_', '')}">USER</span><span th:if="${!iter.last}"> </span>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <button type="button"
+                                                        class="btn btn-info text-white"
+                                                        data-bs-toggle="modal"
+                                                        th:attr="data-bs-target=${'#editUser' + user.id}">
+                                                    Edit
+                                                </button>
+                                            </td>
+                                            <td>
+                                                <button type="button"
+                                                        class="btn btn-danger"
+                                                        data-bs-toggle="modal"
+                                                        th:attr="data-bs-target=${'#deleteUser' + user.id}">
+                                                    Delete
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade"
+                         id="new-user-pane"
+                         role="tabpanel"
+                         aria-labelledby="new-user-tab"
+                         tabindex="0">
+                        <div class="card border-0 rounded-0">
+                            <div class="card-header bg-white fs-5 py-3">Add new user</div>
+                            <div class="card-body">
+                                <form class="admin-form mx-auto text-center"
+                                      th:action="@{/admin/create}"
+                                      method="post"
+                                      th:object="${newUser}">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold mb-1" for="new-name">Name</label>
+                                        <input id="new-name"
+                                               class="form-control"
+                                               type="text"
+                                               th:field="*{name}"
+                                               required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold mb-1" for="new-surname">Surname</label>
+                                        <input id="new-surname"
+                                               class="form-control"
+                                               type="text"
+                                               th:field="*{surname}"
+                                               required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold mb-1" for="new-password">Password</label>
+                                        <input id="new-password"
+                                               class="form-control"
+                                               type="password"
+                                               th:field="*{password}"
+                                               autocomplete="new-password"
+                                               required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold mb-1" for="new-role">Role</label>
+                                        <select id="new-role"
+                                                class="form-select text-start"
+                                                name="roleIds"
+                                                size="2"
+                                                multiple
+                                                required>
+                                            <option th:each="role : ${allRoles}"
+                                                    th:value="${role.id}"
+                                                    th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(role.name, 'ROLE_', '')))}">
+                                                User
+                                            </option>
+                                        </select>
+                                        <div class="form-text">Use Ctrl/Cmd to select more than one role.</div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-success btn-lg">Add new user</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:each="user : ${users}"
+                     class="modal fade"
+                     th:id="${'editUser' + user.id}"
+                     tabindex="-1"
+                     th:attr="aria-labelledby=${'editUserLabel' + user.id}"
+                     aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5"
+                                    th:id="${'editUserLabel' + user.id}">
+                                    Edit user
+                                </h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <form th:action="@{/admin/update}" method="post">
+                                <div class="modal-body text-center">
+                                    <div class="modal-form">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'edit-id-' + user.id}">ID</label>
+                                            <input class="form-control"
+                                                   th:id="${'edit-id-' + user.id}"
+                                                   type="text"
+                                                   th:value="${user.id}"
+                                                   disabled>
+                                            <input type="hidden" name="id" th:value="${user.id}">
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'edit-name-' + user.id}">Name</label>
+                                            <input class="form-control"
+                                                   th:id="${'edit-name-' + user.id}"
+                                                   type="text"
+                                                   name="name"
+                                                   th:value="${user.name}"
+                                                   required>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'edit-surname-' + user.id}">Surname</label>
+                                            <input class="form-control"
+                                                   th:id="${'edit-surname-' + user.id}"
+                                                   type="text"
+                                                   name="surname"
+                                                   th:value="${user.surname}"
+                                                   required>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'edit-password-' + user.id}">Password</label>
+                                            <input class="form-control"
+                                                   th:id="${'edit-password-' + user.id}"
+                                                   type="password"
+                                                   name="password"
+                                                   value=""
+                                                   autocomplete="new-password">
+                                            <div class="form-text">Leave blank to keep the current password.</div>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'edit-role-' + user.id}">Role</label>
+                                            <select class="form-select text-start"
+                                                    th:id="${'edit-role-' + user.id}"
+                                                    name="roleIds"
+                                                    size="2"
+                                                    multiple
+                                                    required>
+                                                <option th:each="role : ${allRoles}"
+                                                        th:value="${role.id}"
+                                                        th:selected="${user.roles.contains(role)}"
+                                                        th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(role.name, 'ROLE_', '')))}">
+                                                    User
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    <button type="submit" class="btn btn-primary">Edit</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:each="user : ${users}"
+                     class="modal fade"
+                     th:id="${'deleteUser' + user.id}"
+                     tabindex="-1"
+                     th:attr="aria-labelledby=${'deleteUserLabel' + user.id}"
+                     aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5"
+                                    th:id="${'deleteUserLabel' + user.id}">
+                                    Delete user
+                                </h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <form th:action="@{/admin/delete}" method="post">
+                                <div class="modal-body text-center">
+                                    <div class="modal-form">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'delete-id-' + user.id}">ID</label>
+                                            <input class="form-control"
+                                                   th:id="${'delete-id-' + user.id}"
+                                                   type="text"
+                                                   th:value="${user.id}"
+                                                   disabled>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'delete-name-' + user.id}">Name</label>
+                                            <input class="form-control"
+                                                   th:id="${'delete-name-' + user.id}"
+                                                   type="text"
+                                                   th:value="${user.name}"
+                                                   disabled>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'delete-surname-' + user.id}">Surname</label>
+                                            <input class="form-control"
+                                                   th:id="${'delete-surname-' + user.id}"
+                                                   type="text"
+                                                   th:value="${user.surname}"
+                                                   disabled>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1"
+                                                   th:for="${'delete-role-' + user.id}">Role</label>
+                                            <select class="form-select text-start"
+                                                    th:id="${'delete-role-' + user.id}"
+                                                    size="2"
+                                                    multiple
+                                                    disabled>
+                                                <option th:each="role : ${allRoles}"
+                                                        th:selected="${user.roles.contains(role)}"
+                                                        th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(role.name, 'ROLE_', '')))}">
+                                                    User
+                                                </option>
+                                            </select>
+                                        </div>
+
+                                        <input type="hidden" name="id" th:value="${user.id}">
+                                    </div>
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
