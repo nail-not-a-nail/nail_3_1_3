@@ -3,6 +3,7 @@ package ru.nail.springboot.project231tospringboot.service;
 import ru.nail.springboot.project231tospringboot.models.Role;
 
 import java.util.List;
+import java.util.Set;
 
 public interface RoleService {
 
@@ -13,4 +14,6 @@ public interface RoleService {
     Role getByName(String name);
 
     void save(Role role);
+
+    Set<Role> getRolesByIds(List<Long> roleIds);
 }

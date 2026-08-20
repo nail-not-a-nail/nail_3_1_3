@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import ru.nail.springboot.project231tospringboot.models.User;
 import ru.nail.springboot.project231tospringboot.service.RoleService;
 import ru.nail.springboot.project231tospringboot.service.UserService;
+import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
 
@@ -27,40 +28,40 @@ public class AdminController {
     }
 
     @GetMapping
-    public String adminPage(@AuthenticationPrincipal User currentUser, ModelMap model) {
-        model.addAttribute("currentUser", currentUser);
-        model.addAttribute("users", userService.getAll());
-        model.addAttribute("allRoles", roleService.getAll());
-        model.addAttribute("newUser", new User());
-        model.addAttribute("viewMode", "admin");
-        model.addAttribute("isAdmin", true);
-        return "main";
+    public ModelAndView adminPage(@AuthenticationPrincipal User currentUser) {
+        ModelAndView mav = new ModelAndView("main");
+        mav.addObject("currentUser", currentUser);
+        mav.addObject("users", userService.getAll());
+        mav.addObject("allRoles", roleService.getAll());
+        mav.addObject("newUser", new User());
+        mav.addObject("viewMode", "admin");
+        mav.addObject("isAdmin", true);
+        return mav;
     }
 
     @PostMapping("/delete")
-    public String deleteUser(@RequestParam("id") Long id) {
+    public ModelAndView deleteUser(@RequestParam("id") Long id) {
         userService.deleteUser(id);
-        return "redirect:/admin";
+        return new ModelAndView("redirect:/admin");
     }
 
     @PostMapping("/create")
-    public String createUser(@ModelAttribute("newUser") User user,
-                             @RequestParam(value = "roleIds", required = false) List<Long> roleIds) {
-        user.setRoles(userService.getRolesByIds(roleIds));
-
+    public ModelAndView createUser(@ModelAttribute("newUser") User user,
+                                   @RequestParam(value = "roleIds", required = false) List<Long> roleIds) {
+        user.setRoles(roleService.getRolesByIds(roleIds)); // после переноса метода
         if (user.getUsername() == null || user.getUsername().isBlank()) {
             user.setUsername(user.getName());
         }
-
         userService.createUser(user);
-        return "redirect:/admin";
+        return new ModelAndView("redirect:/admin");
     }
 
     @PostMapping("/update")
-    public String updateUser(@ModelAttribute("user") User user,
-                             @RequestParam(value = "roleIds", required = false) List<Long> roleIds) {
-        user.setRoles(userService.getRolesByIds(roleIds));
+    public ModelAndView updateUser(@ModelAttribute("user") User user,
+                                   @RequestParam(value = "roleIds", required = false) List<Long> roleIds) {
+        user.setRoles(roleService.getRolesByIds(roleIds)); // после переноса метода
         userService.updateUser(user);
-        return "redirect:/admin";
+        return new ModelAndView("redirect:/admin");
     }
+
 }

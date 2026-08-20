@@ -90,21 +90,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     }
 
     @Override
-    public Set<Role> getRolesByIds(List<Long> roleIds) {
-        Set<Role> roles = new HashSet<>();
-        if (roleIds == null) {
-            return roles;
-        }
-        for (Long roleId : roleIds) {
-            Role role = roleService.getById(roleId);
-            if (role != null) {
-                roles.add(role);
-            }
-        }
-        return roles;
-    }
-
-    @Override
     @Transactional
     public void createUser(User user) {
         user.setPassword(passwordEncoder.encode(user.getPassword()));

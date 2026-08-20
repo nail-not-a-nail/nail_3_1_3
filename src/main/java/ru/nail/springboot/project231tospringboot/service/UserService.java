@@ -20,6 +20,4 @@ public interface UserService {
     void updateUser(User user);
 
     void createUser (User user);
-
-    Set<Role> getRolesByIds(List<Long> roleIds);
 }
